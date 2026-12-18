@@ -35,13 +35,26 @@ jobs:
       - run: cargo build --locked
       - name: Render the editor
         run: |
-          ./target/debug/seresht-ide.exe --snap workspace.png
-          if ($LASTEXITCODE -ne 0 -or !(Test-Path workspace.png)) { throw 'No snapshot' }
+          Copy-Item target/debug/seresht-ide.exe Seresht.exe
+          $app = Start-Process -FilePath ./Seresht.exe -ArgumentList '--snap','workspace.png' -Wait -PassThru
+          if ($app.ExitCode -ne 0 -or !(Test-Path workspace.png)) { throw 'No snapshot' }
+          if ((Get-Item workspace.png).Length -lt 1024) { throw 'Invalid screenshot' }
+          $app = Start-Process -FilePath ./Seresht.exe -ArgumentList 'src' -PassThru
+          try {
+            Start-Sleep -Seconds 6
+            $app.Refresh()
+            if ($app.HasExited -or !$app.MainWindowHandle.ToInt64() -or !$app.Responding) {
+              throw "No responsive Seresht window"
+            }
+            Write-Output "Responsive desktop window: $($app.MainWindowTitle)"
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Seresht-Windows-x64
           path: |
-            target/debug/seresht-ide.exe
+            Seresht.exe
             workspace.png
             README.md
             Cargo.lock
@@ -62,8 +75,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -eu
-          cp target/debug/seresht-ide.exe Seresht.exe
           sha256sum Seresht.exe > SHA256SUMS
           zip -q Seresht-Windows-x64.zip Seresht.exe README.md SHA256SUMS
+          unzip -t Seresht-Windows-x64.zip
+          sha256sum --check SHA256SUMS
           tag="preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Windows preview · ${GITHUB_SHA:0:7}" --notes "Unsigned x64 development build. Extract the ZIP and open Seresht.exe. Test on a disposable project." Seresht-Windows-x64.zip workspace.png Cargo.lock SHA256SUMS

@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#![cfg_attr(windows, windows_subsystem = "windows")]
 mod work;
 use rune::{
     AppSpec, Cx, El, Latest, ScrollSpec, TextEdit, Tx, col, el, oklch, row, text, text_input,
@@ -24,7 +24,10 @@ struct Studio {
 
 impl Studio {
     fn new() -> Self {
-        let root = std::env::var_os("SERESHT_ROOT")
+        let root = std::env::args_os()
+            .nth(1)
+            .filter(|value| std::path::Path::new(value).is_dir())
+            .or_else(|| std::env::var_os("SERESHT_ROOT"))
             .map(PathBuf::from)
             .unwrap_or_else(|| std::env::current_dir().unwrap());
         let mut s = Self {
@@ -109,7 +112,9 @@ impl Studio {
         }
         self.busy = true;
         self.answer.clear();
-        self.worker.request(input, work::ask);
+        let root = self.root.clone();
+        self.worker
+            .request(input, move |question| work::ask(&root, question));
     }
 }
 fn view(s: &Studio, _: &mut Cx<Studio>) -> El {
@@ -371,6 +376,17 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unsaved_edits_survive_file_switch() {
+        let mut state = Studio::new();
+        state.code = TextEdit::new("edited");
+        let before = state.file.clone();
+        state.open(state.root.join("Cargo.toml"));
+        assert_eq!(state.file, before);
+        assert_eq!(state.code.text, "edited");
+        assert!(state.status.contains("Save"));
+    }
+
     #[test]
     fn renders_workspace() {
         let mut rt = rune::Runtime::new(

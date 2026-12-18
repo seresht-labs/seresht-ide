@@ -36,6 +36,9 @@ pub fn read(path: &Path) -> io::Result<String> {
 }
 
 pub fn save(path: &Path, base: &str, body: &str) -> io::Result<()> {
+    if body.len() > 524288 || body.contains('\0') {
+        return Err(io::Error::other("Can only save UTF-8 text up to 512 KiB"));
+    }
     if read(path)? != base {
         return Err(io::Error::other(
             "File changed on disk. Copy your edits before reloading.",
@@ -59,10 +62,10 @@ pub fn save(path: &Path, base: &str, body: &str) -> io::Result<()> {
     result
 }
 
-pub fn ask(input: String) -> String {
-    run(&input).unwrap_or_else(|e| format!("Codex failed · {e}"))
+pub fn ask(root: &Path, input: String) -> String {
+    run(root, &input).unwrap_or_else(|e| format!("Codex failed · {e}"))
 }
-fn run(input: &str) -> io::Result<String> {
+fn run(root: &Path, input: &str) -> io::Result<String> {
     let mut cmd = Command::new("codex");
     #[cfg(windows)]
     {
@@ -70,6 +73,7 @@ fn run(input: &str) -> io::Result<String> {
         cmd.creation_flags(0x08000000);
     }
     let mut child = cmd
+        .current_dir(root)
         .args([
             "exec",
             "--ephemeral",
@@ -116,6 +120,7 @@ mod tests {
         assert_eq!(entries(&dir).unwrap(), vec![file.clone()]);
         save(&file, "سلام\r\n", "می‌نویسم\r\n").unwrap();
         assert!(save(&file, "سلام\r\n", "overwrite").is_err());
+        assert!(save(&file, "می‌نویسم\r\n", &"x".repeat(524289)).is_err());
         assert_eq!(read(&file).unwrap(), "می‌نویسم\r\n");
         fs::remove_dir_all(dir).unwrap();
     }
