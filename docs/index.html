@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seresht — Native agentic IDE</title>
+<meta name="description" content="Explore a project, edit Rust and ask Codex about unsaved code in one native Windows workspace. Built with Rust and Rune.">
+<meta name="theme-color" content="#101616">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav aria-label="Main"><a class="brand" href="./"><img src="mark.svg" alt="" width="34" height="34">Seresht</a>
+<a href="#test">Quick start</a><a href="https://github.com/seresht-labs/seresht-ide">GitHub ↗</a></nav></header>
+<main>
+<section class="hero">
+<div class="copy">
+<p class="tag"><i></i> Windows x64 · Developer preview</p>
+<h1>Keep code and<br><em>context</em> close.</h1>
+<p class="intro">Seresht is a native IDE built with Rust and Rune. Edit a file and ask Codex about the change before you save it.</p>
+<div class="actions"><a class="cta" id="download" href="https://github.com/seresht-labs/seresht-ide/releases">Windows previews ↓</a><a href="#test">How to test →</a></div>
+</div>
+<svg class="loom" viewBox="0 0 540 440" aria-hidden="true">
+<defs><linearGradient id="thread" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#478376"/><stop offset=".48" stop-color="#a2ffe0"/><stop offset="1" stop-color="#467988"/></linearGradient></defs>
+<g fill="none" stroke="url(#thread)" stroke-width="1.25">
+<path d="M427 50 C175 -55 -30 193 270 220 S405 490 80 355"/>
+<path d="M425 52 C172 -52 -27 191 270 220.7 S409 487 82 356"/>
+<path d="M423 54 C169 -49 -24 189 270 221.4 S413 484 84 357"/>
+<path d="M421 56 C166 -46 -21 187 270 222.1 S417 481 86 358"/>
+<path d="M419 58 C163 -43 -18 185 270 222.8 S421 478 88 359"/>
+<path d="M417 60 C160 -40 -15 183 270 223.5 S425 475 90 360"/>
+<path d="M415 62 C157 -37 -12 181 270 224.2 S429 472 92 361"/>
+<path d="M413 64 C154 -34 -9 179 270 224.9 S433 469 94 362"/>
+<path d="M411 66 C151 -31 -6 177 270 225.6 S437 466 96 363"/>
+<path d="M409 68 C148 -28 -3 175 270 226.3 S441 463 98 364"/>
+<path d="M407 70 C145 -25 0 173 270 227 S445 460 100 365"/>
+<path d="M405 72 C142 -22 3 171 270 227.7 S449 457 102 366"/>
+<path d="M403 74 C139 -19 6 169 270 228.4 S453 454 104 367"/>
+<path d="M401 76 C136 -16 9 167 270 229.1 S457 451 106 368"/>
+<path d="M399 78 C133 -13 12 165 270 229.8 S461 448 108 369"/>
+<path d="M397 80 C130 -10 15 163 270 230.5 S465 445 110 370"/>
+<path d="M395 82 C127 -7 18 161 270 231.2 S469 442 112 371"/>
+<path d="M393 84 C124 -4 21 159 270 231.9 S473 439 114 372"/>
+<path d="M391 86 C121 -1 24 157 270 232.6 S477 436 116 373"/>
+<path d="M389 88 C118 2 27 155 270 233.3 S481 433 118 374"/>
+<path d="M387 90 C115 5 30 153 270 234 S485 430 120 375"/>
+<path d="M385 92 C112 8 33 151 270 234.7 S489 427 122 376"/>
+<path d="M383 94 C109 11 36 149 270 235.4 S493 424 124 377"/>
+<path d="M381 96 C106 14 39 147 270 236.1 S497 421 126 378"/>
+<path d="M379 98 C103 17 42 145 270 236.8 S501 418 128 379"/>
+<path d="M377 100 C100 20 45 143 270 237.5 S505 415 130 380"/>
+<path d="M375 102 C97 23 48 141 270 238.2 S509 412 132 381"/>
+<path d="M373 104 C94 26 51 139 270 238.9 S513 409 134 382"/>
+<path d="M371 106 C91 29 54 137 270 239.6 S517 406 136 383"/>
+<path d="M369 108 C88 32 57 135 270 240.3 S521 403 138 384"/>
+<path d="M367 110 C85 35 60 133 270 241 S525 400 140 385"/>
+<path d="M365 112 C82 38 63 131 270 241.7 S529 397 142 386"/>
+<path d="M363 114 C79 41 66 129 270 242.4 S533 394 144 387"/>
+<path d="M361 116 C76 44 69 127 270 243.1 S537 391 146 388"/>
+<path d="M359 118 C73 47 72 125 270 243.8 S541 388 148 389"/>
+<path d="M357 120 C70 50 75 123 270 244.5 S545 385 150 390"/>
+<path d="M355 122 C67 53 78 121 270 245.2 S549 382 152 391"/>
+<path d="M353 124 C64 56 81 119 270 245.9 S553 379 154 392"/>
+<path d="M351 126 C61 59 84 117 270 246.6 S557 376 156 393"/>
+<path d="M349 128 C58 62 87 115 270 247.3 S561 373 158 394"/>
+<path d="M347 130 C55 65 90 113 270 248 S565 370 160 395"/>
+<path d="M345 132 C52 68 93 111 270 248.7 S569 367 162 396"/>
+<path d="M343 134 C49 71 96 109 270 249.4 S573 364 164 397"/>
+<path d="M341 136 C46 74 99 107 270 250.1 S577 361 166 398"/>
+</g></svg>
+</section>
+<section class="demo" aria-label="Interactive example with sample answers">
+<div class="caption"><span>Workspace / Interactive example</span><span>Sample answers · Runs locally</span></div>
+<div class="window">
+<div class="bar"><img src="mark.svg" alt="" width="20" height="20"> Seresht <span>/</span> orchard</div>
+<div class="panes"><div class="tree"><h2>Explorer</h2>
+<button aria-pressed="true" data-file="main">main.rs</button><button aria-pressed="false" data-file="lib">lib.rs</button></div>
+<div class="code"><div class="bar" id="path">src / main.rs</div>
+<pre tabindex="0" id="source"><b>fn</b> <strong>main</strong>() {
+    <b>let</b> fruit = <q>"apple"</q>;
+    <b>let</b> count = <u>3</u>;
+
+    println!(<q>"{count} {fruit}s"</q>);
+}</pre></div>
+<div class="agent"><div class="bar">Codex <span>Read only</span></div>
+<div aria-live="polite"><p id="question">What happens if count is 1?</p><p id="answer">The output is “1 apples”. The trailing s is unconditional. Choose the suffix based on the count.</p></div></div></div>
+</div></section>
+<section id="test"><p class="tag">Quick start / Windows</p><h2>Try a small change.</h2>
+<ol><li><h3>Open a project</h3>Extract the <a href="https://github.com/seresht-labs/seresht-ide/releases">preview ZIP</a>. Drop a disposable project folder onto Seresht.exe. The preview is unsigned.</li>
+<li><h3>Edit a file</h3>Pick a UTF-8 file under 512 KiB. Try a line of Persian alongside Rust. Use Save or Ctrl + Enter and reopen the file to check it.</li>
+<li><h3>Ask about your edit</h3>With Codex CLI installed and signed in, ask a question. The file path and full buffer go to your configured provider. Keep secrets out.</li></ol></section>
+</main>
+<footer><span>Seresht Labs</span><a href="https://github.com/seresht-labs/seresht-ide#readme">Build from source ↗</a><a href="https://github.com/seresht-labs/seresht-ide/issues">Report a bug ↗</a></footer>
+<script src="demo.js"></script>
+</body></html>
