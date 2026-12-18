@@ -1,0 +1,8 @@
+[package]
+name = "seresht-ide"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "4c08c14680b4a72d0a2fb9907726ebc6b3ef0583" }
