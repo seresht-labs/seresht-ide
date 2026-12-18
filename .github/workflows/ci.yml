@@ -1,0 +1,69 @@
+name: Windows CI
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', 'README.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-v1-${{ hashFiles('Cargo.toml', 'Cargo.lock') }}-${{ github.sha }}
+          restore-keys: windows-v1-
+      - run: cargo fmt --check
+      - run: cargo test
+      - run: cargo build --locked
+      - name: Render the editor
+        run: |
+          ./target/debug/seresht-ide.exe --snap workspace.png
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path workspace.png)) { throw 'No snapshot' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Seresht-Windows-x64
+          path: |
+            target/debug/seresht-ide.exe
+            workspace.png
+            README.md
+            Cargo.lock
+          if-no-files-found: error
+  preview:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Seresht-Windows-x64
+      - name: Publish a portable preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          cp target/debug/seresht-ide.exe Seresht.exe
+          sha256sum Seresht.exe > SHA256SUMS
+          zip -q Seresht-Windows-x64.zip Seresht.exe README.md SHA256SUMS
+          tag="preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Windows preview · ${GITHUB_SHA:0:7}" --notes "Unsigned x64 development build. Extract the ZIP and open Seresht.exe. Test on a disposable project." Seresht-Windows-x64.zip workspace.png Cargo.lock SHA256SUMS
