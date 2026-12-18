@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-${{ github.ref }}
+  group: windows-locked-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,14 +28,16 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: windows-v1-${{ hashFiles('Cargo.toml', 'Cargo.lock') }}-${{ github.sha }}
+          key: windows-v1-${{ hashFiles('Cargo.toml', 'Cargo.lock') }}
           restore-keys: windows-v1-
       - run: cargo fmt --check
-      - run: cargo test
+      - run: cargo test --locked
       - run: cargo build --locked
-      - name: Render the editor
+      - name: Check the sample, snapshot and desktop window
         run: |
           Copy-Item target/debug/seresht-ide.exe Seresht.exe
+          rustc --edition 2024 example/main.rs -o target/example.exe
+          if ((./target/example.exe) -ne '3 apples') { throw 'Unexpected example output' }
           $app = Start-Process -FilePath ./Seresht.exe -ArgumentList '--snap','workspace.png' -Wait -PassThru
           if ($app.ExitCode -ne 0 -or !(Test-Path workspace.png)) { throw 'No snapshot' }
           if ((Get-Item workspace.png).Length -lt 1024) { throw 'Invalid screenshot' }
@@ -55,6 +57,7 @@ jobs:
           name: Seresht-Windows-x64
           path: |
             Seresht.exe
+            example/main.rs
             workspace.png
             README.md
             Cargo.lock
@@ -76,7 +79,7 @@ jobs:
         run: |
           set -eu
           sha256sum Seresht.exe > SHA256SUMS
-          zip -q Seresht-Windows-x64.zip Seresht.exe README.md SHA256SUMS
+          zip -q Seresht-Windows-x64.zip Seresht.exe README.md SHA256SUMS example/main.rs
           unzip -t Seresht-Windows-x64.zip
           sha256sum --check SHA256SUMS
           tag="preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"

@@ -17,7 +17,7 @@ Open a project, change a function and ask what the change breaks. Seresht puts a
 
 1. Open [Releases](https://github.com/seresht-labs/seresht-ide/releases) and download `Seresht-Windows-x64.zip` from the newest successful preview. Each release includes a workspace screenshot and the dependency lockfile used for that build.
 2. Extract the ZIP. Open `Seresht.exe` to explore its current directory, or drop a project folder onto the executable. Rust and Cargo are only required for source builds.
-3. Choose a UTF-8 file up to 512 KiB. Change a line. Click **Save** or press **Ctrl+Enter** in the editor. Reopen the file to check the result.
+3. Try the bundled `example/main.rs` or choose a UTF-8 file up to 512 KiB. Change a line. Click **Save** or press **Ctrl+Enter** in the editor. Reopen the file to check the result.
 
 The builds are unsigned. Compare the output of `Get-FileHash .\Seresht.exe -Algorithm SHA256` with the published `SHA256SUMS` before running. Follow your system's security policy.
 
@@ -43,11 +43,11 @@ You can also double-click `Seresht.cmd` from a source checkout. To start in a di
 
 ```powershell
 cargo fmt --check
-cargo test
+cargo test --locked
 cargo run -- --snap target/workspace.png
 ```
 
-The Windows workflow checks formatting, runs Rust tests, builds the executable and renders the Rune workspace headlessly. Successful builds of application changes on `main` publish a prerelease. Pull requests run checks without release permissions.
+The Windows workflow checks formatting, runs Rust tests, builds the executable and renders the Rune workspace headlessly. It also checks that the Windows executable opens a responsive window. Successful builds of application changes on `main` publish a prerelease. Pull requests run checks without release permissions.
 
 | Manual check | Expected behavior |
 | --- | --- |

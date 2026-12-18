@@ -45,7 +45,13 @@ impl Studio {
             question: String::new(),
         };
         s.open(root);
-        if let Some(p) = s.files.iter().find(|p| p.ends_with("README.md")).cloned() {
+        let sample = s.root.join("example/main.rs");
+        if sample.is_file()
+            && s.files.iter().any(|p| p.ends_with("example"))
+            && work::read(&sample).is_ok_and(|body| body == include_str!("../example/main.rs"))
+        {
+            s.open(sample)
+        } else if let Some(p) = s.files.iter().find(|p| p.ends_with("README.md")).cloned() {
             s.open(p)
         }
         s
@@ -292,6 +298,7 @@ fn view(s: &Studio, _: &mut Cx<Studio>) -> El {
                 })
                 .child(
                     text(s.question.clone())
+                        .wrap()
                         .font(type_::TITLE)
                         .color(mint)
                         .w_full(),
@@ -304,6 +311,7 @@ fn view(s: &Studio, _: &mut Cx<Studio>) -> El {
                     } else {
                         s.answer.clone()
                     })
+                    .wrap()
                     .font(type_::BODY)
                     .color(t.text)
                     .w_full(),
@@ -323,7 +331,11 @@ fn view(s: &Studio, _: &mut Cx<Studio>) -> El {
                 .on_edit(|s: &mut Studio| &mut s.prompt)
                 .on_submit(|s: &mut Studio, _: &mut Tx| s.ask()),
         )
-        .child(label("Sends the active buffer including unsaved edits.").w_full())
+        .child(
+            label("Sends the active buffer including unsaved edits.")
+                .wrap()
+                .w_full(),
+        )
         .child(
             button("ask", "Ask Codex")
                 .fill(oklch(0.42, 0.085, 165.0))

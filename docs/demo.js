@@ -24,3 +24,22 @@ for (const button of document.querySelectorAll('[data-file]')) {
     });
   };
 }
+
+// Keep Releases as a working fallback when the public API is unavailable.
+async function linkPreview() {
+  const repo = 'seresht-labs/seresht-ide';
+  const response = await fetch('https://api.github.com/repos/' + repo + '/releases?per_page=10');
+  if (!response.ok) return;
+  for (const release of await response.json()) {
+    if (release.draft || !/^preview-\d+-\d+$/.test(release.tag_name)) continue;
+    const asset = release.assets.find(item =>
+      item.name === 'Seresht-Windows-x64.zip' && item.state === 'uploaded');
+    if (!asset) continue;
+    const button = byId('download');
+    button.href = 'https://github.com/' + repo + '/releases/download/' + release.tag_name + '/' + asset.name;
+    button.textContent = 'Download for Windows ↓';
+    button.title = release.tag_name + ' · ' + (asset.size / 1048576).toFixed(1) + ' MiB';
+    return;
+  }
+}
+linkPreview().catch(() => {});
