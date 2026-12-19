@@ -2,20 +2,48 @@ use std::{
     fs,
     io::{self, Write},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
 };
+
+pub fn visible(name: &str) -> bool {
+    !matches!(
+        name,
+        ".git" | "target" | "node_modules" | ".venv" | "dist" | ".next" | "__pycache__"
+    ) && !name.starts_with(".env")
+        && !name.starts_with(".seresht-")
+}
+
+pub fn create(dir: &Path, name: &str) -> io::Result<PathBuf> {
+    if name.trim().is_empty()
+        || name.trim() != name
+        || name.ends_with('.')
+        || name.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|'])
+        || !visible(name)
+        || name.chars().any(char::is_control)
+    {
+        return Err(io::Error::other(
+            "Enter one visible file name without a path",
+        ));
+    }
+    let path = dir.join(name);
+    fs::File::create_new(&path)?;
+    Ok(path)
+}
 
 pub fn entries(dir: &Path) -> io::Result<Vec<PathBuf>> {
     let mut files = vec![];
     for item in fs::read_dir(dir)? {
         let item = item?;
         let kind = item.file_type()?;
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if item.metadata()?.file_attributes() & 0x400 != 0 {
+                continue;
+            }
+        }
         let name = item.file_name();
         let label = name.to_string_lossy();
-        if (!kind.is_dir() && !kind.is_file())
-            || matches!(label.as_ref(), ".git" | "target" | "node_modules" | ".venv")
-            || label.starts_with(".env")
-        {
+        if (!kind.is_dir() && !kind.is_file()) || !visible(&label) {
             continue;
         }
         files.push(item.path());
@@ -41,7 +69,7 @@ pub fn save(path: &Path, base: &str, body: &str) -> io::Result<()> {
     }
     if read(path)? != base {
         return Err(io::Error::other(
-            "File changed on disk. Copy your edits before reloading.",
+            "Disk changed. Copy your edits or use Reload.",
         ));
     }
     let temp = path.with_file_name(format!(".seresht-{}.tmp", std::process::id()));
@@ -62,49 +90,25 @@ pub fn save(path: &Path, base: &str, body: &str) -> io::Result<()> {
     result
 }
 
-pub fn ask(root: &Path, input: String) -> String {
-    run(root, &input).unwrap_or_else(|e| format!("Codex failed · {e}"))
-}
-fn run(root: &Path, input: &str) -> io::Result<String> {
-    let mut cmd = Command::new("codex");
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x08000000);
+pub fn index(root: PathBuf) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    let mut dirs = vec![root];
+    let mut budget = 25_000;
+    while let Some(dir) = dirs.pop() {
+        let Ok(items) = entries(&dir) else { continue };
+        for item in items {
+            if budget == 0 {
+                return files;
+            }
+            budget -= 1;
+            if item.is_dir() {
+                dirs.push(item)
+            } else {
+                files.push(item)
+            }
+        }
     }
-    let mut child = cmd
-        .current_dir(root)
-        .args([
-            "exec",
-            "--ephemeral",
-            "--skip-git-repo-check",
-            "--sandbox",
-            "read-only",
-            "--color",
-            "never",
-            "-",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()?;
-    let mut stdin = child.stdin.take().unwrap();
-    let bytes = input.as_bytes().to_vec();
-    let writer = std::thread::spawn(move || stdin.write_all(&bytes));
-    let output = child.wait_with_output()?;
-    let sent = writer
-        .join()
-        .map_err(|_| io::Error::other("Input thread failed"))?;
-    if !output.status.success() {
-        let msg = String::from_utf8_lossy(&output.stderr);
-        return Err(io::Error::other(format!(
-            "{} · {}",
-            output.status,
-            msg.lines().last().unwrap_or("Check Codex sign-in")
-        )));
-    }
-    sent?;
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    files
 }
 
 #[cfg(test)]
@@ -123,6 +127,27 @@ mod tests {
         assert!(save(&file, "می‌نویسم\r\n", &"x".repeat(524289)).is_err());
         assert_eq!(read(&file).unwrap(), "می‌نویسم\r\n");
         fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn create_never_overwrites_or_escapes() {
+        let root = std::env::temp_dir().join(format!("seresht-create-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let file = create(&root, "درس.rs").unwrap();
+        fs::write(&file, "kept").unwrap();
+        for invalid in [
+            "درس.rs",
+            "../escape",
+            "a/b",
+            "a\\b",
+            "x:stream",
+            ".env.local",
+            "..",
+            " ",
+        ] {
+            assert!(create(&root, invalid).is_err());
+        }
+        assert_eq!(read(&file).unwrap(), "kept");
+        fs::remove_dir_all(&root).unwrap();
     }
     #[test]
     fn reject_binary() {
